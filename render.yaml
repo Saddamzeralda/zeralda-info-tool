@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: zeralda-info-tool
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: ""
+    startCommand: python server.py
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: CLOUD_MODE
+        value: "1"
+      - key: GLOBAL_API_KEY
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
