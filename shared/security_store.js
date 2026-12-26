@@ -805,12 +805,13 @@
     const sortSel = document.getElementById("boutiqueSortSelect");
     if (!grid) return;
 
-    const q = (state.searchQuery || "").trim().toLowerCase();
+    const _normSearch = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const q = _normSearch(state.searchQuery).trim();
     let list = PRODUCTS.filter(p => {
       const catOk = state.selectedCat === "all" || p.cat === state.selectedCat;
       if (!catOk) return false;
       if (!q) return true;
-      const hay = `${p.sku} ${p.brand || ""} ${p.subCat || ""} ${p.fr.title} ${p.fr.desc} ${p.ar.title} ${p.ar.desc} ${getCatName(p.cat)}`.toLowerCase();
+      const hay = _normSearch(`${p.sku} ${p.brand || ""} ${p.subCat || ""} ${p.fr.title} ${p.fr.desc} ${p.ar.title} ${p.ar.desc} ${getCatName(p.cat)}`);
       return hay.includes(q);
     });
 
