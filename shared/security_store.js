@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const WHATSAPP_NUMBER = "213696409083";
+  const WHATSAPP_NUMBER = "213559666951";
 
   const WILAYAS = [
     "01 - Adrar", "02 - Chlef", "03 - Laghouat", "04 - Oum El Bouaghi", "05 - Batna",
@@ -337,7 +337,7 @@
       contact_addr_h: "Adresse & Point de Contact",
       open_maps: "Itinéraire Google Maps →",
       contact_phone_h: "Téléphone & WhatsApp",
-      contact_wholesale: "Direct & Tarifs Gros : 0696 40 90 83",
+      contact_wholesale: "Direct & Tarifs Gros : +213 559 66 69 51",
       contact_email_h: "Email & Horaires",
       contact_hours: "Sam – Jeu : 09h00 – 19h00",
       form_title: "Demander un devis ou envoyer un message",
@@ -360,7 +360,7 @@
       ft_account_h: "Navigation",
       ft_contact_h: "Nous Joindre",
       ft_loc: "Zéralda, Alger · Systèmes de Protection & Vidéosurveillance",
-      wa_fab: "WhatsApp · 0696 40 90 83",
+      wa_fab: "WhatsApp · +213 559 66 69 51",
       cart_title: "Mon Panier & Commande",
       apply_btn: "Appliquer",
       subtotal_lbl: "Sous-total",
@@ -486,7 +486,7 @@
       contact_addr_h: "العنوان ونقطة التواصل",
       open_maps: "الاتجاهات على خرائط Google ←",
       contact_phone_h: "الهاتف وواتساب",
-      contact_wholesale: "مباشر وأسعار الجملة: 0696 40 90 83",
+      contact_wholesale: "مباشر وأسعار الجملة: +213 559 66 69 51",
       contact_email_h: "البريد وساعات العمل",
       contact_hours: "السبت – الخميس: 09:00 – 19:00",
       form_title: "اطلب عرض سعر أو أرسل رسالة",
@@ -509,7 +509,7 @@
       ft_account_h: "روابط سريعة",
       ft_contact_h: "تواصل معنا",
       ft_loc: "زرالدة، الجزائر · أنظمة الحماية والمراقبة",
-      wa_fab: "واتساب · 0696 40 90 83",
+      wa_fab: "واتساب · +213 559 66 69 51",
       cart_title: "سلة المشتريات والطلب",
       apply_btn: "تطبيق",
       subtotal_lbl: "المجموع الفرعي",
