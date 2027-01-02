@@ -336,10 +336,10 @@
       "sku": "ZT-VDP-702IP",
       "brand": "Hikvision",
       "isNew": false,
-      "price": 24500,
+      "price": 0,
       "promo": true,
       "featured": true,
-      "oldPrice": 28000,
+      "oldPrice": null,
       "sourceType": "catalog"
     },
     {
@@ -357,10 +357,10 @@
       "sku": "ZT-KIT-4X5MP",
       "brand": "Dahua",
       "isNew": false,
-      "price": 38900,
+      "price": 0,
       "promo": true,
       "featured": false,
-      "oldPrice": 44500,
+      "oldPrice": null,
       "sourceType": "catalog"
     },
     {
@@ -378,10 +378,10 @@
       "sku": "ZT-KIT-8XIP",
       "brand": "Hikvision",
       "isNew": false,
-      "price": 76000,
+      "price": 0,
       "promo": true,
       "featured": false,
-      "oldPrice": 86000,
+      "oldPrice": null,
       "sourceType": "catalog"
     },
     {
@@ -399,7 +399,7 @@
       "sku": "ZT-XVR-4208",
       "brand": "Dahua",
       "isNew": false,
-      "price": 11000,
+      "price": 0,
       "promo": false,
       "featured": false,
       "oldPrice": null,
@@ -420,7 +420,7 @@
       "sku": "ZT-NVR-5216",
       "brand": "Dahua",
       "isNew": false,
-      "price": 21500,
+      "price": 0,
       "promo": false,
       "featured": false,
       "oldPrice": null,
@@ -441,7 +441,7 @@
       "sku": "WD-PURPLE-1TB",
       "brand": "WD Purple",
       "isNew": false,
-      "price": 6500,
+      "price": 0,
       "promo": false,
       "featured": false,
       "oldPrice": null,
@@ -462,10 +462,10 @@
       "sku": "WD-PURPLE-4TB",
       "brand": "WD Purple",
       "isNew": false,
-      "price": 17500,
+      "price": 0,
       "promo": true,
       "featured": false,
-      "oldPrice": 19800,
+      "oldPrice": null,
       "sourceType": "catalog"
     },
     {
@@ -483,10 +483,10 @@
       "sku": "ZT-WF-360PT",
       "brand": "Ezviz",
       "isNew": false,
-      "price": 6900,
+      "price": 0,
       "promo": true,
       "featured": false,
-      "oldPrice": 8200,
+      "oldPrice": null,
       "sourceType": "catalog"
     },
     {
@@ -16807,7 +16807,7 @@
       }
     }
   ],
-  "updatedAt": "2027-01-02T10:57:30.000Z",
+  "updatedAt": "2027-01-02T11:03:07.000Z",
   "supplierUrl": "https://www.facebook.com/Overlink91/",
   "lastSyncedAt": "2026-12-26T09:49:31.270Z",
   "lastSyncStats": {
