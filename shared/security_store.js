@@ -999,11 +999,36 @@
     } catch (e) {}
   }
 
+  function trackFbEvent(eventName, params) {
+    try {
+      if (typeof window.fbq === "function") {
+        window.fbq("track", eventName, params || {});
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener("click", function (ev) {
+    const waLink = ev.target && ev.target.closest ? ev.target.closest('a[href*="wa.me"]') : null;
+    if (waLink) {
+      trackFbEvent("Contact", { content_name: "WhatsApp Inquiry" });
+    }
+  });
+
   window.addToCart = function (prodId) {
     state.lastOrderSuccess = null;
     const existing = state.cart.find(item => item.id === prodId);
     if (existing) existing.qty += 1;
     else state.cart.push({ id: prodId, qty: 1 });
+    const p = PRODUCTS.find(x => x.id === prodId);
+    if (p) {
+      trackFbEvent("AddToCart", {
+        content_ids: [p.sku || p.id],
+        content_name: (p.fr && p.fr.title) || p.id,
+        content_type: "product",
+        value: Number(p.price || 0),
+        currency: "DZD"
+      });
+    }
     persistState();
     renderCart();
     showToast(t("added_toast"));
@@ -1284,6 +1309,14 @@
   window.openCartDrawer = function () {
     closeAllOverlays();
     renderCart();
+    if (state.cart.length > 0) {
+      const totals = getCartTotals();
+      trackFbEvent("InitiateCheckout", {
+        num_items: totals.count,
+        value: Number(totals.total || 0),
+        currency: "DZD"
+      });
+    }
     document.getElementById("overlayBackdrop").classList.add("open");
     document.getElementById("cartDrawer").classList.add("open");
   };
@@ -1291,6 +1324,13 @@
   window.openQuickView = function (prodId) {
     const p = PRODUCTS.find(x => x.id === prodId);
     if (!p) return;
+    trackFbEvent("ViewContent", {
+      content_ids: [p.sku || p.id],
+      content_name: (p.fr && p.fr.title) || p.id,
+      content_type: "product",
+      value: Number(p.price || 0),
+      currency: "DZD"
+    });
     closeAllOverlays();
     const info = p[state.lang] || p.fr;
     const hasPrice = Number(p.price || 0) > 0;
@@ -1696,6 +1736,13 @@
       });
       const data = await resp.json().catch(() => ({}));
       if (resp.ok && data.success) {
+        trackFbEvent("Purchase", {
+          content_ids: itemsList.map(i => i.sku || i.id),
+          content_type: "product",
+          num_items: totals.count,
+          value: Number(totals.total || 0),
+          currency: "DZD"
+        });
         state.lastOrderSuccess = data.summary || {
           orderId: data.orderId || "",
           name: payload.name,
