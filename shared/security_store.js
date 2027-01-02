@@ -999,10 +999,64 @@
     } catch (e) {}
   }
 
+  const UTM_STORAGE_KEY = "zmt_utm_attr_v1";
+  function getActiveUtm() {
+    try {
+      const raw = localStorage.getItem(UTM_STORAGE_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || !obj.campaign) return null;
+      // 7-day click attribution window (matching Meta Pixel standard)
+      if (Date.now() - Number(obj.ts || 0) > 7 * 24 * 3600 * 1000) return null;
+      return obj;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sendUtmBeacon(eventType, value) {
+    try {
+      const u = getActiveUtm();
+      if (!u || !u.campaign) return;
+      const body = JSON.stringify({
+        source: u.source || "fb_group",
+        campaign: u.campaign,
+        content: u.content || "",
+        event: eventType,
+        value: Number(value || 0)
+      });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/public/track-utm", new Blob([body], { type: "application/json" }));
+      } else {
+        fetch("/api/public/track-utm", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  (function captureUtmFromUrl() {
+    try {
+      const sp = new URLSearchParams(window.location.search || "");
+      const camp = (sp.get("utm_campaign") || sp.get("grp") || "").trim().slice(0, 96);
+      const src = (sp.get("utm_source") || sp.get("src") || "fb_group").trim().slice(0, 48);
+      const cnt = (sp.get("utm_content") || sp.get("ad") || "").trim().slice(0, 64);
+      if (camp) {
+        localStorage.setItem(UTM_STORAGE_KEY, JSON.stringify({ source: src, campaign: camp, content: cnt, ts: Date.now() }));
+        if (!sessionStorage.getItem("zmt_utm_visited_" + camp)) {
+          sessionStorage.setItem("zmt_utm_visited_" + camp, "1");
+          sendUtmBeacon("visit", 0);
+        }
+      }
+    } catch (_) {}
+  })();
+
   function trackFbEvent(eventName, params) {
     try {
       if (typeof window.fbq === "function") {
         window.fbq("track", eventName, params || {});
+      }
+      const evMap = { ViewContent: "view", AddToCart: "cart", Contact: "whatsapp" };
+      if (evMap[eventName]) {
+        sendUtmBeacon(evMap[eventName], params && params.value ? params.value : 0);
       }
     } catch (_) {}
   }
@@ -1722,6 +1776,7 @@
       paymentRef: (document.getElementById("ordPaymentRef")?.value || "").trim(),
       needInstall: document.getElementById("ordNeedInstall").checked,
       coupon: state.couponApplied ? "ZERALDA10" : "",
+      utm: getActiveUtm() || {},
       total: totals.total,
       items: itemsList
     };

@@ -28,6 +28,7 @@ CATALOG_FILE = os.path.join(BASE_DIR, "security_catalog.json")
 ORDERS_FILE = os.path.join(DATA_DIR, "orders.json")
 CONTACTS_FILE = os.path.join(DATA_DIR, "contacts.json")
 SECRETS_FILE = os.path.join(DATA_DIR, "dev_auth.json")
+UTM_FILE = os.path.join(DATA_DIR, "utm_analytics.json")
 
 IS_CLOUD_MODE = bool(os.environ.get("RENDER") or os.environ.get("CLOUD_MODE") == "1")
 PORT = int(os.environ.get("PORT", "5050") or 5050)
@@ -44,6 +45,94 @@ _WILAYA_ZONE_5 = {"01", "08", "11", "33", "37", "49", "50", "52", "53", "54", "5
 
 def _now_iso():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _clean_utm_token(val, max_len=80):
+    s = re.sub(r"[^a-zA-Z0-9_.\-/:]", "", str(val or "").strip())
+    return s[:max_len]
+
+
+def _record_utm_event(source, campaign, content, event_type, value=0.0):
+    camp = _clean_utm_token(campaign, 96)
+    if not camp:
+        return False
+    src = _clean_utm_token(source, 48) or "direct"
+    cnt = _clean_utm_token(content, 64)
+    ev = str(event_type or "visit").strip().lower()
+    if ev not in ("visit", "view", "cart", "whatsapp", "order"):
+        ev = "visit"
+    with _IO_LOCK:
+        db = load_json(UTM_FILE, {"groups": {}, "variants": {}, "updatedAt": ""})
+        if not isinstance(db, dict):
+            db = {"groups": {}, "variants": {}, "updatedAt": ""}
+        groups = db.setdefault("groups", {})
+        g = groups.setdefault(camp, {
+            "source": src,
+            "visits": 0,
+            "views": 0,
+            "carts": 0,
+            "whatsapp": 0,
+            "orders": 0,
+            "revenueDzd": 0,
+            "lastAt": "",
+        })
+        field_map = {"visit": "visits", "view": "views", "cart": "carts", "whatsapp": "whatsapp", "order": "orders"}
+        g[field_map[ev]] = int(g.get(field_map[ev]) or 0) + 1
+        if ev == "order" and value > 0:
+            g["revenueDzd"] = int(g.get("revenueDzd") or 0) + int(round(value))
+        g["source"] = src
+        g["lastAt"] = _now_iso()
+        if cnt:
+            variants = db.setdefault("variants", {})
+            v = variants.setdefault(cnt, {"visits": 0, "whatsapp": 0, "orders": 0, "revenueDzd": 0, "lastAt": ""})
+            if ev in ("visit", "whatsapp", "order"):
+                v[field_map[ev]] = int(v.get(field_map[ev]) or 0) + 1
+            if ev == "order" and value > 0:
+                v["revenueDzd"] = int(v.get("revenueDzd") or 0) + int(round(value))
+            v["lastAt"] = _now_iso()
+        db["updatedAt"] = _now_iso()
+        save_json(UTM_FILE, db)
+    return True
+
+
+def _get_utm_scores():
+    db = load_json(UTM_FILE, {"groups": {}, "variants": {}, "updatedAt": ""})
+    groups = db.get("groups") if isinstance(db, dict) and isinstance(db.get("groups"), dict) else {}
+    variants = db.get("variants") if isinstance(db, dict) and isinstance(db.get("variants"), dict) else {}
+    scored = {}
+    ranked = []
+    for k, g in groups.items():
+        if not isinstance(g, dict):
+            continue
+        visits = int(g.get("visits") or 0)
+        views = int(g.get("views") or 0)
+        carts = int(g.get("carts") or 0)
+        wa = int(g.get("whatsapp") or 0)
+        orders = int(g.get("orders") or 0)
+        rev = int(g.get("revenueDzd") or 0)
+        conv_score = visits * 1 + views * 2 + carts * 5 + wa * 8 + orders * 25
+        entry = {
+            "groupKey": k,
+            "source": g.get("source") or "fb_group",
+            "visits": visits,
+            "views": views,
+            "carts": carts,
+            "whatsapp": wa,
+            "orders": orders,
+            "revenueDzd": rev,
+            "conversionScore": conv_score,
+            "lastAt": g.get("lastAt") or "",
+        }
+        scored[k] = entry
+        ranked.append(entry)
+    ranked.sort(key=lambda x: (-x["conversionScore"], -x["orders"], -x["whatsapp"], -x["visits"]))
+    return {
+        "success": True,
+        "groups": scored,
+        "topGroups": ranked[:50],
+        "variants": variants,
+        "updatedAt": db.get("updatedAt") or "",
+    }
 
 
 def load_json(path, default):
@@ -337,6 +426,10 @@ class StoreHandler(BaseHTTPRequestHandler):
             self._send_json({"success": True, **get_shipping_config()})
             return
 
+        if path == "/api/public/utm-scores":
+            self._send_json(_get_utm_scores())
+            return
+
         if path == "/api/auth/dev-totp/status":
             sec, confirmed = _get_totp_config()
             verified = self._is_dev_authorized()
@@ -385,6 +478,20 @@ class StoreHandler(BaseHTTPRequestHandler):
             payload = json.loads(raw) if raw.strip() else {}
         except Exception:
             payload = {}
+
+        if path == "/api/public/track-utm":
+            if not self._rate_limit("track_utm", max_req=60, window_sec=60):
+                self._send_json({"success": False, "error": "Too many requests"}, status=429)
+                return
+            ok = _record_utm_event(
+                payload.get("source") or payload.get("utm_source"),
+                payload.get("campaign") or payload.get("utm_campaign"),
+                payload.get("content") or payload.get("utm_content"),
+                payload.get("event") or "visit",
+                float(payload.get("value") or 0),
+            )
+            self._send_json({"success": ok})
+            return
 
         if path == "/api/public/contact":
             if not self._rate_limit("contact", max_req=10, window_sec=60):
@@ -464,6 +571,7 @@ class StoreHandler(BaseHTTPRequestHandler):
             if ship_cfg["freeThreshold"] > 0 and subtotal >= ship_cfg["freeThreshold"]:
                 ship_fee = 0
             total = subtotal + ship_fee
+            utm_data = payload.get("utm") if isinstance(payload.get("utm"), dict) else {}
             order_obj = {
                 "id": f"ZIT-{int(time.time() * 1000) % 1000000}",
                 "name": name,
@@ -473,6 +581,11 @@ class StoreHandler(BaseHTTPRequestHandler):
                 "deliveryType": delivery_type,
                 "paymentMethod": payment_method,
                 "needInstall": bool(payload.get("needInstall")),
+                "utm": {
+                    "source": _clean_utm_token(utm_data.get("source"), 48),
+                    "campaign": _clean_utm_token(utm_data.get("campaign"), 96),
+                    "content": _clean_utm_token(utm_data.get("content"), 64),
+                } if utm_data else {},
                 "items": norm_items,
                 "subtotal": subtotal,
                 "shippingFee": ship_fee,
@@ -480,6 +593,14 @@ class StoreHandler(BaseHTTPRequestHandler):
                 "status": "new",
                 "createdAt": _now_iso(),
             }
+            if utm_data and utm_data.get("campaign"):
+                _record_utm_event(
+                    utm_data.get("source") or "fb_group",
+                    utm_data.get("campaign"),
+                    utm_data.get("content") or "",
+                    "order",
+                    total,
+                )
             with _IO_LOCK:
                 orders = load_json(ORDERS_FILE, [])
                 if not isinstance(orders, list):
